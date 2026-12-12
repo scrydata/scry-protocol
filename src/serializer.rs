@@ -13,6 +13,7 @@ pub struct FlatBuffersSerializer;
 
 #[derive(Serialize)]
 struct QueryEventBatch<'a> {
+    schema_version: u32,
     events: &'a [SerializableEvent<'a>],
     proxy_id: &'a str,
     batch_seq: u64,
@@ -53,6 +54,7 @@ impl FlatBuffersSerializer {
             .collect();
 
         let batch = QueryEventBatch {
+            schema_version: crate::SCHEMA_VERSION,
             events: &serializable_events,
             proxy_id,
             batch_seq,

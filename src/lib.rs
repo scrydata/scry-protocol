@@ -53,6 +53,14 @@
 //! }
 //! ```
 
+/// Integer wire-schema version for the event envelope.
+///
+/// This is independent of the crate's semver version: it tracks the shape of
+/// the serialized wire envelope (see P6 §9.1), not the crate's API surface.
+/// Bump this whenever the envelope's fields change in a way consumers need to
+/// detect.
+pub const SCHEMA_VERSION: u32 = 1;
+
 mod event;
 mod param;
 mod serializer;

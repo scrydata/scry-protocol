@@ -28,6 +28,9 @@ pub struct DeserializedBatch {
 
     /// Batch sequence number
     pub batch_seq: u64,
+
+    /// Wire-schema version of the envelope this batch was decoded from.
+    pub schema_version: u32,
 }
 
 /// Deserializes batches of QueryEvents from FlexBuffers format
@@ -35,6 +38,8 @@ pub struct FlexBuffersDeserializer;
 
 #[derive(Deserialize)]
 struct QueryEventBatch {
+    #[serde(default)]
+    schema_version: u32,
     events: Vec<DeserializableEvent>,
     proxy_id: String,
     batch_seq: u64,
@@ -79,6 +84,7 @@ impl FlexBuffersDeserializer {
             events: events?,
             proxy_id: batch.proxy_id,
             batch_seq: batch.batch_seq,
+            schema_version: batch.schema_version,
         })
     }
 
@@ -279,6 +285,23 @@ mod tests {
         assert_eq!(result.events[0].params.len(), 2);
         assert_eq!(result.events[0].params[0], ParamValue::Int32(42));
         assert_eq!(result.events[0].params[1], ParamValue::Text("alice".into()));
+    }
+
+    #[test]
+    fn test_schema_version_roundtrip() {
+        assert_eq!(crate::SCHEMA_VERSION, 1);
+
+        let event = QueryEventBuilder::new("SELECT 1")
+            .connection_id("conn-1")
+            .database("testdb")
+            .duration(Duration::from_millis(5))
+            .build();
+
+        let bytes = FlatBuffersSerializer::serialize_batch(&[event], "proxy-1", 1);
+        let batch = FlexBuffersDeserializer::deserialize_batch(&bytes)
+            .expect("Deserialization should succeed");
+
+        assert_eq!(batch.schema_version, crate::SCHEMA_VERSION);
     }
 
     #[test]
